@@ -1,89 +1,72 @@
 import { ActionPanel, Action, List } from "@raycast/api";
-import { useFetch } from "@raycast/utils";
-import { useState } from "react";
-import { URLSearchParams } from "node:url";
+import { useEffect, useState } from "react";
+import { getNavbarMenu } from "./lib/getNavbarMenu";
+import { MenuItem, MenuItemTreeNode } from "./types";
+import { flattenMenuItemsIterative } from "./lib/flattenMenuItemsIterative";
+import { filterEmptyMenuItemTreeNodes } from "./lib/filterEmptyMenuItemTreeNodes";
 
 export default function Command() {
   const [searchText, setSearchText] = useState("");
-  const { data, isLoading } = useFetch(
-    "https://api.npms.io/v2/search?" +
-      // send the search query to the API
-      new URLSearchParams({ q: searchText.length === 0 ? "@raycast/api" : searchText }),
-    {
-      parseResponse: parseFetchResponse,
-    },
-  );
+
+  const [isLoadingMenu, setIsLoadingMenu] = useState(true);
+  const [menuItemTreeNodes, setMenuItemTreeNode] = useState<MenuItemTreeNode[] | undefined>();
+  const [filteredMenuItemTreeNodes, setFilteredMenuItemTreeNode] = useState<MenuItemTreeNode[] | undefined>();
+
+  useEffect(() => {
+    getNavbarMenu().then((menuItems) => {
+      const menuItemTreeNodes = filterEmptyMenuItemTreeNodes(
+        flattenMenuItemsIterative(menuItems)
+      )
+
+      setMenuItemTreeNode(menuItemTreeNodes);
+      setFilteredMenuItemTreeNode(menuItemTreeNodes);
+
+      setIsLoadingMenu(false);
+    })
+  }, [])
+
+  useEffect(() => {
+    if (searchText.trim() === "") {
+      setFilteredMenuItemTreeNode(menuItemTreeNodes);
+      return;
+    }
+
+    const lowerCaseSearchText = searchText.toLowerCase();
+    const filteredMenuItemTreeNodes = menuItemTreeNodes?.filter((menuItemTreeNode) =>
+      menuItemTreeNode.fullPathName.toLowerCase().includes(lowerCaseSearchText)
+    );
+
+    setFilteredMenuItemTreeNode(filteredMenuItemTreeNodes);
+  }, [searchText, menuItemTreeNodes]);
 
   return (
     <List
-      isLoading={isLoading}
+      isLoading={isLoadingMenu}
       onSearchTextChange={setSearchText}
-      searchBarPlaceholder="Search npm packages..."
+      searchBarPlaceholder="Search menu item..."
       throttle
     >
-      <List.Section title="Results" subtitle={data?.length + ""}>
-        {data?.map((searchResult) => <SearchListItem key={searchResult.name} searchResult={searchResult} />)}
+      <List.Section title="Results" subtitle={filteredMenuItemTreeNodes?.length + ""}>
+        {filteredMenuItemTreeNodes?.map((filteredMenuItemTreeNode) => <SearchListItem key={filteredMenuItemTreeNode.name} menuItemTreeNode={filteredMenuItemTreeNode} />)}
       </List.Section>
     </List>
   );
 }
 
-function SearchListItem({ searchResult }: { searchResult: SearchResult }) {
+function SearchListItem({ menuItemTreeNode: menuItemTreeNode }: { menuItemTreeNode: MenuItemTreeNode }) {
   return (
     <List.Item
-      title={searchResult.name}
-      subtitle={searchResult.description}
-      accessories={[{ text: searchResult.username }]}
+      title={menuItemTreeNode.fullPathName}
+      // subtitle={"...subtitle > fdsafdsa"}
+      // subtitle={menuItem.description}
+      // accessories={[{ text: menuItem.username }]}
       actions={
         <ActionPanel>
           <ActionPanel.Section>
-            <Action.OpenInBrowser title="Open in Browser" url={searchResult.url} />
-          </ActionPanel.Section>
-          <ActionPanel.Section>
-            <Action.CopyToClipboard
-              title="Copy Install Command"
-              content={`npm install ${searchResult.name}`}
-              shortcut={{ modifiers: ["cmd"], key: "." }}
-            />
+            <Action.CopyToClipboard title="Copy Name" content={menuItemTreeNode.name} />
           </ActionPanel.Section>
         </ActionPanel>
       }
     />
   );
-}
-
-/** Parse the response from the fetch query into something we can display */
-async function parseFetchResponse(response: Response) {
-  const json = (await response.json()) as
-    | {
-        results: {
-          package: {
-            name: string;
-            description?: string;
-            publisher?: { username: string };
-            links: { npm: string };
-          };
-        }[];
-      }
-    | { code: string; message: string };
-
-  if (!response.ok || "message" in json) {
-    throw new Error("message" in json ? json.message : response.statusText);
-  }
-
-  return json.results.map((result) => {
-    return {
-      name: result.package.name,
-      description: result.package.description,
-      username: result.package.publisher?.username,
-      url: result.package.links.npm,
-    } as SearchResult;
-  });
-}
-
-interface SearchResult {
-  name: string;
-  description?: string;
-  username?: string;
-  url: string;
 }
