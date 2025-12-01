@@ -1,9 +1,11 @@
-import { ActionPanel, Action, List } from "@raycast/api";
+import { ActionPanel, Action, List, closeMainWindow } from "@raycast/api";
 import { useEffect, useState } from "react";
 import { getNavbarMenu } from "./lib/getNavbarMenu";
 import { MenuItemTreeNode } from "./types";
 import { flattenMenuItemsIterative } from "./lib/flattenMenuItemsIterative";
 import { filterEmptyMenuItemTreeNodes } from "./lib/filterEmptyMenuItemTreeNodes";
+import { executeMenuItem } from "./lib/executeMenuItem";
+import { fuzzySearchMenuItems } from "./lib/fuzzySearchMenuItems";
 
 export default function Command() {
   const [searchText, setSearchText] = useState("");
@@ -26,16 +28,11 @@ export default function Command() {
   }, [])
 
   useEffect(function filterMenuItemsBySearchText() {
-    if (searchText.trim() === "") {
-      setFilteredMenuItemTreeNode(menuItemTreeNodes);
+    if (!menuItemTreeNodes) {
       return;
     }
 
-    const lowerCaseSearchText = searchText.toLowerCase();
-    const filteredMenuItemTreeNodes = menuItemTreeNodes?.filter((menuItemTreeNode) =>
-      menuItemTreeNode.fullPathName.toLowerCase().includes(lowerCaseSearchText)
-    );
-
+    const filteredMenuItemTreeNodes = fuzzySearchMenuItems(menuItemTreeNodes, searchText);
     setFilteredMenuItemTreeNode(filteredMenuItemTreeNodes);
   }, [searchText, menuItemTreeNodes]);
 
@@ -56,14 +53,19 @@ export default function Command() {
 }
 
 function SearchListItem({ menuItemTreeNode: menuItemTreeNode }: { menuItemTreeNode: MenuItemTreeNode }) {
+  const handleExecuteMenuItem = async () => {
+    const menuPath = menuItemTreeNode.fullPathName.split(" > ");
+    await closeMainWindow();
+    executeMenuItem(menuPath);
+  };
+
   return (
     <List.Item
       title={menuItemTreeNode.fullPathName}
-      subtitle={menuItemTreeNode.shortcut ? `Shortcut: ${menuItemTreeNode.shortcut}` : ""}
       actions={
         <ActionPanel>
           <ActionPanel.Section>
-            <Action.CopyToClipboard title="fdsafdsa Copy Name" content={menuItemTreeNode.name} />
+            <Action title="Execute" onAction={handleExecuteMenuItem} />
           </ActionPanel.Section>
         </ActionPanel>
       }

@@ -4,9 +4,9 @@
 // 1. Save it as a file named `dump-menu.swift`.
 // 2. Open Terminal.
 // 3. Compile the file with the following command:
-//    swiftc -o dump-menu dump-menu.swift -framework Cocoa -framework Accessibility
+//    swiftc -o dump-menu-json dump-menu.swift -framework Cocoa -framework Accessibility
 // 4. Run the compiled executable:
-//    ./dump-menu
+//    ./dump-menu-json
 //
 // IMPORTANT: This tool will require Accessibility permissions. The first time you run it,
 // macOS will prompt you to grant permission. Go to System Settings > Privacy & Security
