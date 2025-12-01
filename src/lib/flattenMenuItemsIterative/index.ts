@@ -15,6 +15,7 @@ export function flattenMenuItemsIterative(menuItems: MenuItem[]): MenuItemTreeNo
 
     const treeNode: MenuItemTreeNode = {
       name: item.name,
+      shortcut: item.shortcut,
       fullPathName,
       parent: parent,
     };

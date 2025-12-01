@@ -14,11 +14,14 @@
 
 import Cocoa
 import Accessibility
+import Carbon.HIToolbox // <-- Added this import to resolve the error
 
 // Define a Codable struct to represent a menu item in our data model.
 // `Codable` allows us to easily convert this struct to and from JSON.
 struct MenuItem: Codable {
     let name: String
+    let shortcut: String?
+    let shortcutModifier: String?
     var children: [MenuItem]? // An optional array of children, for sub-menus
 }
 
@@ -70,6 +73,26 @@ func getMenuItems(menuElement: AXUIElement) -> [MenuItem] {
             if itemName == "Apple" { // The Apple menu
                 continue
             }
+
+            var shortcutModifierRef: CFTypeRef?
+            var shortcutModifier = ""
+
+            if AXUIElementCopyAttributeValue(item, kAXMenuItemCmdModifiersAttribute as CFString, &shortcutModifierRef) == .success {
+                if let modifiers = shortcutModifierRef as? Int {
+                    // Map the modifier flags to their string representation.
+                    if (modifiers & kAXShiftModifierFlag) != 0 { shortcutModifier += "⇧" }
+                    if (modifiers & kAXControlModifierFlag) != 0 { shortcutModifier += "⌃" }
+                    if (modifiers & kAXAlternateModifierFlag) != 0 { shortcutModifier += "⌥" }
+                    if (modifiers & kAXCommandModifierFlag) != 0 { shortcutModifier += "⌘" }
+                    
+                    print("Shortcut Modifiers: \(shortcutModifier)")
+                }
+            }
+
+            var shortcutRef: CFTypeRef?
+            AXUIElementCopyAttributeValue(item, kAXMenuItemCmdCharAttribute as CFString, &shortcutRef)
+
+            let shortcut: String? = (shortcutRef as? String) ?? nil
             
             // Check for sub-menus and recursively get their children
             var subMenuRef: AnyObject?
@@ -85,7 +108,7 @@ func getMenuItems(menuElement: AXUIElement) -> [MenuItem] {
             }
             
             // Append the new MenuItem to our array
-            let menuItem = MenuItem(name: itemName, children: children)
+            let menuItem = MenuItem(name: itemName, shortcut: shortcut, shortcutModifier: shortcutModifier, children: children)
             menuItemsArray.append(menuItem)
         }
     }

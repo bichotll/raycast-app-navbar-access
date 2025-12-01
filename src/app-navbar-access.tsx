@@ -1,7 +1,7 @@
 import { ActionPanel, Action, List } from "@raycast/api";
 import { useEffect, useState } from "react";
 import { getNavbarMenu } from "./lib/getNavbarMenu";
-import { MenuItem, MenuItemTreeNode } from "./types";
+import { MenuItemTreeNode } from "./types";
 import { flattenMenuItemsIterative } from "./lib/flattenMenuItemsIterative";
 import { filterEmptyMenuItemTreeNodes } from "./lib/filterEmptyMenuItemTreeNodes";
 
@@ -12,20 +12,20 @@ export default function Command() {
   const [menuItemTreeNodes, setMenuItemTreeNode] = useState<MenuItemTreeNode[] | undefined>();
   const [filteredMenuItemTreeNodes, setFilteredMenuItemTreeNode] = useState<MenuItemTreeNode[] | undefined>();
 
-  useEffect(() => {
-    getNavbarMenu().then((menuItems) => {
+  useEffect(function loadAndProcessNavbarMenu() {
+    (async () => {
+      const menuItems = await getNavbarMenu();
       const menuItemTreeNodes = filterEmptyMenuItemTreeNodes(
         flattenMenuItemsIterative(menuItems)
-      )
+      );
 
       setMenuItemTreeNode(menuItemTreeNodes);
       setFilteredMenuItemTreeNode(menuItemTreeNodes);
-
       setIsLoadingMenu(false);
-    })
+    })();
   }, [])
 
-  useEffect(() => {
+  useEffect(function filterMenuItemsBySearchText() {
     if (searchText.trim() === "") {
       setFilteredMenuItemTreeNode(menuItemTreeNodes);
       return;
@@ -47,7 +47,9 @@ export default function Command() {
       throttle
     >
       <List.Section title="Results" subtitle={filteredMenuItemTreeNodes?.length + ""}>
-        {filteredMenuItemTreeNodes?.map((filteredMenuItemTreeNode) => <SearchListItem key={filteredMenuItemTreeNode.name} menuItemTreeNode={filteredMenuItemTreeNode} />)}
+        {filteredMenuItemTreeNodes?.map((filteredMenuItemTreeNode) =>
+          <SearchListItem key={filteredMenuItemTreeNode.fullPathName} menuItemTreeNode={filteredMenuItemTreeNode} />
+        )}
       </List.Section>
     </List>
   );
@@ -57,13 +59,11 @@ function SearchListItem({ menuItemTreeNode: menuItemTreeNode }: { menuItemTreeNo
   return (
     <List.Item
       title={menuItemTreeNode.fullPathName}
-      // subtitle={"...subtitle > fdsafdsa"}
-      // subtitle={menuItem.description}
-      // accessories={[{ text: menuItem.username }]}
+      subtitle={menuItemTreeNode.shortcut ? `Shortcut: ${menuItemTreeNode.shortcut}` : ""}
       actions={
         <ActionPanel>
           <ActionPanel.Section>
-            <Action.CopyToClipboard title="Copy Name" content={menuItemTreeNode.name} />
+            <Action.CopyToClipboard title="fdsafdsa Copy Name" content={menuItemTreeNode.name} />
           </ActionPanel.Section>
         </ActionPanel>
       }

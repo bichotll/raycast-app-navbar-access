@@ -13,12 +13,6 @@
       "subtitle": "Access menu items from the current app navbar",
       "description": "",
       "mode": "view"
-    },
-    {
-      "name": "app-navbar-access-2",
-      "title": "app navbar access 2",
-      "description": "",
-      "mode": "view"
     }
   ],
   "dependencies": {
